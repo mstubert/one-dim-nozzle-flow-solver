@@ -164,7 +164,13 @@ for k in range(numbIterations):
 
     ##Update boundary conditions
     #pressure outlet
+    out = size_node-1
     p_staticNode[size_node-1] = p_static_out
+    
+    T_staticNode[out] = p_staticNode[out]/(densityNode[out]*R_gas)
+    e_Node[out] = p_staticNode[out]/(densityNode[out]*(kappa-1.0))
+    E_Node[out] = e_Node[out] + 0.5*uVelNode[out]*uVelNode[out]
+    machNumberNode[out] = uVelNode[out]/math.sqrt(kappa*R_gas*T_staticNode[out])
 
     #stagnation inlet
     p_temp = p_staticNode[2] + ((p_staticNode[1]-p_staticNode[2])/d)*2*d
@@ -174,13 +180,13 @@ for k in range(numbIterations):
 
     p_staticNode[0]= p_temp
 
-    #print(T_staticNode[0])
-    #print(densityNode[0])
-    #print(p_temp)
-
     Ma_temp = math.sqrt((2.0/(kappa-1))*((T_total_in/T_staticNode[0])-1))
 
     uVelNode[0] = Ma_temp*(math.sqrt(kappa*R_gas*T_staticNode[0]))
+    
+    machNumberNode[0] = Ma_temp
+    e_Node[0] = p_staticNode[0]/(densityNode[0]*(kappa-1.0))
+    E_Node[0] = e_Node[0] + 0.5*uVelNode[0]*uVelNode[0]
 
     #print(Ma_temp)
     #print(uVelNode[0])
