@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 ###Predefined Settings
 
 ##number iterations
-numbIterations = 14000
+numbIterations = 30000
 
 ##boundary conditions
 p_total_in = 100000.0
@@ -93,7 +93,7 @@ titles = ["rho", "rhoU", "rhoE", "Area", "U", "Ma", "p_stat", "T_stat", "rho_res
 
 # Konfiguration
 rows, cols = 3, 3
-save_every = 1
+save_every = 500
 x = np.linspace(0, size_cell-1, size_cell)
 postCell = np.zeros((rows*cols,size_cell))
 
@@ -274,23 +274,18 @@ for k in range(numbIterations):
         postCell[7][i] = T_staticCell[i]
         postCell[8][i] = massBalance[i]
 
-    for j in range(rows * cols):
-        lines[j].set_data(x, postCell[j])
-        axs.flat[j].set_ylim(np.min(postCell[j]) - 0.1, np.max(postCell[j]) + 0.1)
+    
+    if k % save_every == 0 or k == numbIterations-1:
+        for j in range(rows * cols):
+            lines[j].set_data(x, postCell[j])
+            axs.flat[j].set_ylim(np.min(postCell[j]) - 0.1, np.max(postCell[j]) + 0.1)
 
-    fig.suptitle(f"Iteration {k}", fontsize=16)
-    plt.pause(0.1)
+        fig.suptitle(f"Iteration {k}", fontsize=16)
+        plt.pause(0.001)
+        fig.savefig(f"plot_iter_{k:05d}.png")
 
-    if k % save_every == 0 and k > 0:
-        fig.savefig(f"plot_iter_{k:03d}.png")
-
-    print("End of Iteration")    
-    print(k)
-    print("----------------")
-    #print(postCell[0])
-    #print(x)
-    #print(len(postCell[0]))
-
+        print(f"End of Iteration {k}, max Mach {np.max(machNumberCell):.4f}")
+    
 
 plt.ioff()
 plt.show()
