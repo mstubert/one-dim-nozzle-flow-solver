@@ -157,11 +157,6 @@ for k in range(numbIterations):
 
     #print(E_Node)
 
-    #assign values to side wall variables
-    for i in range(size_cell):
-        areaSW[i] = areaNode[i] - areaNode[i+1]
-        p_staticSW[i] = abs((p_staticNode[i] + p_staticNode[i+1])/2)
-
     ##Update boundary conditions
     #pressure outlet
     out = size_node-1
@@ -190,6 +185,11 @@ for k in range(numbIterations):
 
     #print(Ma_temp)
     #print(uVelNode[0])
+    
+    #assign values to side wall variables
+    for i in range(size_cell):
+        areaSW[i] = areaNode[i] - areaNode[i+1]
+        p_staticSW[i] = (p_staticNode[i] + p_staticNode[i+1])/2
 
     ##Flux calculation
     for i in range(size_cell):
