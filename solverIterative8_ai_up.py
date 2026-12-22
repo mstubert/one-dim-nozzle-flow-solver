@@ -169,6 +169,8 @@ for k in range(numbIterations):
 
     #stagnation inlet
     p_temp = p_staticNode[2] + ((p_staticNode[1]-p_staticNode[2])/d)*2*d
+    p_temp = min(p_temp, p_total_in)
+    
     T_staticNode[0] = T_total_in * ((p_temp/p_total_in)**((kappa-1)/kappa))
 
     densityNode[0] = p_temp/(R_gas*T_staticNode[0])
