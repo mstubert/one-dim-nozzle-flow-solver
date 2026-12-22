@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 ###Predefined Settings
 
 ##number iterations
-numbIterations = 7000
+numbIterations = 14000
 
 ##boundary conditions
 p_total_in = 100000.0
@@ -18,13 +18,8 @@ p_static_out = 82500.0
 
 ##solver settings
 ft = 0.2
-alpha = 0.05
+alpha = 0.2
 t_delta = 0.00000625
-V_max = 0.01911
-t_to_V = t_delta/V_max
-
-print("t_to_V")
-print(t_to_V)
 
 ##material properties
 R_gas = 287.1
@@ -58,6 +53,9 @@ T_staticCell = np.zeros(size_cell)
 uVelCell = np.zeros(size_cell)
 e_Cell = np.zeros(size_cell)
 E_Cell = np.zeros(size_cell)
+
+##cell volumes (cell area times cell length) for the uniform time step update
+volCell = dataCell[:,0]*d
 
 ##create node field
 size_node = size_cell + 1
@@ -236,9 +234,9 @@ for k in range(numbIterations):
     #print(rhoE_mid)
 
     for i in range(size_cell):
-        rho_next[i] = alpha*rho_mid[i] + (1-alpha)*rho[i] - t_to_V*massBalance[i]
-        rhoU_next[i] = alpha*rhoU_mid[i] + (1-alpha)*rhoU[i] - t_to_V*momentumBalance[i]
-        rhoE_next[i] = alpha*rhoE_mid[i] + (1-alpha)*rhoE[i] - t_to_V*energyBalance[i]
+        rho_next[i] = alpha*rho_mid[i] + (1-alpha)*rho[i] - (t_delta/volCell[i])*massBalance[i]
+        rhoU_next[i] = alpha*rhoU_mid[i] + (1-alpha)*rhoU[i] - (t_delta/volCell[i])*momentumBalance[i]
+        rhoE_next[i] = alpha*rhoE_mid[i] + (1-alpha)*rhoE[i] - (t_delta/volCell[i])*energyBalance[i]
 
     ##Update primitive flow variables
         
