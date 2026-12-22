@@ -220,18 +220,18 @@ for k in range(numbIterations):
     #print("rhoE_bound")
     #print(rhoE_bound)
 
-    rho_mid[0] = (rho[0] + densityNode[0])/2.0
-    rhoU_mid[0] = (rhoU[0] + densityNode[0]*uVelNode[0])/2.0
-    rhoE_mid[0] =  (rhoE[0] + rhoE_bound)/2.0
+    rho_mid[0] = rho[0]
+    rhoU_mid[0] = rhoU[0]
+    rhoE_mid[0] =  rhoE[0]
 
     for i in range(1,size_cell-1):
         rho_mid[i] = (rho[i-1] + rho[i+1])/2.0
         rhoU_mid[i] = (rhoU[i-1] + rhoU[i+1])/2.0
         rhoE_mid[i] = (rhoE[i-1] + rhoE[i+1])/2.0
 
-    rho_mid[size_cell-1] = (rho[size_cell-1] + densityNode[size_node-1])/2.0
-    rhoU_mid[size_cell-1] = (rhoU[size_cell-1] + densityNode[size_node-1]*uVelNode[size_node-1])/2.0
-    rhoE_mid[size_cell-1] =  (rhoE[size_cell-1] + rhoE_bound_out )/2.0
+    rho_mid[size_cell-1] = rho[size_cell-1] 
+    rhoU_mid[size_cell-1] = rhoU[size_cell-1] 
+    rhoE_mid[size_cell-1] =  rhoE[size_cell-1] 
 
     #print("rhoE_bound_out")
     #print(rhoE_bound_out)
