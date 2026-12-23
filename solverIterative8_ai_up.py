@@ -117,45 +117,37 @@ for idx, ax in enumerate(axs.flat):
 for k in range(numbIterations):
 
     ##Read current cell solution
-    for i in range(size_cell):
-        areaCell[i] = dataCell[i][0]
-        densityCell[i] = dataCell[i][1]
-        machNumberCell[i] = dataCell[i][2]
-        p_staticCell[i] = dataCell[i][3]*100
-        T_staticCell[i] = dataCell[i][4]
+    areaCell = dataCell[:,0]
+    densityCell = dataCell[:,1]
+    machNumberCell = dataCell[:,2]
+    p_staticCell = dataCell[:,3]*100
+    T_staticCell = dataCell[:,4]
 
-        uVelCell[i] = (math.sqrt(kappa*R_gas*T_staticCell[i]))*machNumberCell[i]
-        e_Cell[i] = p_staticCell[i]/(densityCell[i]*(kappa-1.0))
-        E_Cell[i] = e_Cell[i] + 0.5*(uVelCell[i]*uVelCell[i])
-
-        #print(uVelCell[i])
+    uVelCell = np.sqrt(kappa*R_gas*T_staticCell)*machNumberCell
+    e_Cell = p_staticCell/(densityCell*(kappa-1.0))
+    E_Cell = e_Cell + 0.5*(uVelCell*uVelCell)
 
     ##Interpolate cell based solution to nodes
     #extrapolate on boundaries
-    for i in range(size_numbv):   
-        dataNode[0][i] = ((dataCell[0][i]-dataCell[1][i])/(d))*1.5*d + dataCell[1][i]
-        dataNode[size_node-1][i] = ((dataCell[size_cell-1][i]-dataCell[size_cell-2][i])/(d))*1.5*d + dataCell[size_cell-2][i]
-    
+    dataNode[0] = ((dataCell[0]-dataCell[1])/d)*1.5*d + dataCell[1]
+    dataNode[-1] = ((dataCell[-1]-dataCell[-2])/d)*1.5*d + dataCell[-2]
 
     #interpolate field to nodes
-    for i in range(1,size_node-1):
-        for j in range (size_numbv):
-            dataNode[i][j] = (dataCell[i-1][j] + dataCell[i][j])/2.0
+    dataNode[1:-1] = (dataCell[:-1] + dataCell[1:])/2.0
 
-    #print(dataNode)
+    areaNode = dataNode[:,0]
+    densityNode = dataNode[:,1]
+    machNumberNode = dataNode[:,2]
+    p_staticNode = dataNode[:,3]*100
+    T_staticNode = dataNode[:,4]
 
-    for i in range(size_node):
-        areaNode[i] = dataNode[i][0]
-        densityNode[i] = dataNode[i][1]
-        machNumberNode[i] = dataNode[i][2]
-        p_staticNode[i] = dataNode[i][3] * 100
-        T_staticNode[i] = dataNode[i][4]
-    
-        uVelNode[i] = (math.sqrt(kappa*R_gas*T_staticNode[i]))*machNumberNode[i]
-        e_Node[i] = p_staticNode[i]/(densityNode[i]*(kappa-1.0))
-        E_Node[i] = e_Node[i] + 0.5*(uVelNode[i]*uVelNode[i]) 
+    #np.sqrt does not stop at negative values (math.sqrt does), so check here
+    if np.any(T_staticNode < 0):
+        raise ValueError(f"Negative node temperature in iteration {k}")
 
-    #print(E_Node)
+    uVelNode = np.sqrt(kappa*R_gas*T_staticNode)*machNumberNode
+    e_Node = p_staticNode/(densityNode*(kappa-1.0))
+    E_Node = e_Node + 0.5*(uVelNode*uVelNode)
 
     ##Update boundary conditions
     #pressure outlet
@@ -189,92 +181,70 @@ for k in range(numbIterations):
     #print(uVelNode[0])
     
     #assign values to side wall variables
-    for i in range(size_cell):
-        areaSW[i] = areaNode[i] - areaNode[i+1]
-        p_staticSW[i] = (p_staticNode[i] + p_staticNode[i+1])/2
+    areaSW = areaNode[:-1] - areaNode[1:]
+    p_staticSW = (p_staticNode[:-1] + p_staticNode[1:])/2
 
     ##Flux calculation
-    for i in range(size_cell):
-        massBalance[i] = -densityNode[i]*uVelNode[i]*areaNode[i] + densityNode[i+1]*uVelNode[i+1]*areaNode[i+1]
-        #print(massBalance[i])
-        momentumBalance[i] = (densityNode[i+1]*uVelNode[i+1]*areaNode[i+1]*uVelNode[i+1]) - (densityNode[i]*uVelNode[i]*areaNode[i]*uVelNode[i]) + p_staticSW[i]*areaSW[i] + p_staticNode[i+1]*areaNode[i+1] - p_staticNode[i]*areaNode[i]
-        #print(momentumBalance[i])
-        energyBalance[i] = densityNode[i+1]*E_Node[i+1]*uVelNode[i+1]*areaNode[i+1] - (densityNode[i]*E_Node[i]*uVelNode[i]*areaNode[i]) +  p_staticNode[i+1]*uVelNode[i+1]*areaNode[i+1] - p_staticNode[i]*uVelNode[i]*areaNode[i]
-        #print(energyBalance)
+    #fluxes at the nodes
+    massFlux = densityNode*uVelNode*areaNode
+    momentumFlux = massFlux*uVelNode
+    energyFlux = densityNode*E_Node*uVelNode*areaNode
+    pressureForce = p_staticNode*areaNode
+    pressureWork = p_staticNode*uVelNode*areaNode
 
-    #print(uVelNode[0])
-    #print(uVelNode[1])
+    #balance of each cell: right node [1:] minus left node [:-1]
+    massBalance = massFlux[1:] - massFlux[:-1]
+    momentumBalance = momentumFlux[1:] - momentumFlux[:-1] + p_staticSW*areaSW + pressureForce[1:] - pressureForce[:-1]
+    energyBalance = energyFlux[1:] - energyFlux[:-1] + pressureWork[1:] - pressureWork[:-1]
 
     ##Update conservative flow variables
-    
-    for i in range(size_cell):
-        rho[i] = densityCell[i]
-        rhoU[i] = densityCell[i]*uVelCell[i]
-        rhoE[i] = densityCell[i]*E_Cell[i]
+    rho = densityCell.copy()
+    rhoU = densityCell*uVelCell
+    rhoE = densityCell*E_Cell
 
-    #print("rhoE[0]")
-    #print(rhoE[0])
     rhoE_bound = (((R_gas*T_staticNode[0])/(kappa-1)) + 0.5*uVelNode[0]*uVelNode[0])*densityNode[0]
     rhoE_bound_out = (((R_gas*T_staticNode[size_node-1])/(kappa-1)) + 0.5*uVelNode[size_node-1]*uVelNode[size_node-1])*densityNode[size_node-1]
 
-    #print("rhoE_bound")
-    #print(rhoE_bound)
+    #boundary cells keep their own value
+    rho_mid = rho.copy()
+    rhoU_mid = rhoU.copy()
+    rhoE_mid = rhoE.copy()
 
-    rho_mid[0] = rho[0]
-    rhoU_mid[0] = rhoU[0]
-    rhoE_mid[0] =  rhoE[0]
+    #interior cells: average of left [:-2] and right [2:] neighbour
+    rho_mid[1:-1] = (rho[:-2] + rho[2:])/2.0
+    rhoU_mid[1:-1] = (rhoU[:-2] + rhoU[2:])/2.0
+    rhoE_mid[1:-1] = (rhoE[:-2] + rhoE[2:])/2.0
 
-    for i in range(1,size_cell-1):
-        rho_mid[i] = (rho[i-1] + rho[i+1])/2.0
-        rhoU_mid[i] = (rhoU[i-1] + rhoU[i+1])/2.0
-        rhoE_mid[i] = (rhoE[i-1] + rhoE[i+1])/2.0
-
-    rho_mid[size_cell-1] = rho[size_cell-1] 
-    rhoU_mid[size_cell-1] = rhoU[size_cell-1] 
-    rhoE_mid[size_cell-1] =  rhoE[size_cell-1] 
-
-    #print("rhoE_bound_out")
-    #print(rhoE_bound_out)
-
-    #print("rhoE[size_cell-1]")
-    #print(rhoE[size_cell-1])
-
-    #print(rhoE_mid)
-
-    for i in range(size_cell):
-        rho_next[i] = alpha*rho_mid[i] + (1-alpha)*rho[i] - (t_delta/volCell[i])*massBalance[i]
-        rhoU_next[i] = alpha*rhoU_mid[i] + (1-alpha)*rhoU[i] - (t_delta/volCell[i])*momentumBalance[i]
-        rhoE_next[i] = alpha*rhoE_mid[i] + (1-alpha)*rhoE[i] - (t_delta/volCell[i])*energyBalance[i]
+    rho_next = alpha*rho_mid + (1-alpha)*rho - (t_delta/volCell)*massBalance
+    rhoU_next = alpha*rhoU_mid + (1-alpha)*rhoU - (t_delta/volCell)*momentumBalance
+    rhoE_next = alpha*rhoE_mid + (1-alpha)*rhoE - (t_delta/volCell)*energyBalance
 
     ##Update primitive flow variables
-        
-    for i in range(size_cell):
-        densityCell[i] = rho_next[i]
-        #print(rho_next[i])
-        
-        uVelCell[i] = rhoU_next[i]/rho_next[i]
-        p_staticCell[i] = (rhoE_next[i] - 0.5*rho_next[i]*uVelCell[i]*uVelCell[i])*(kappa-1)
-    
-        T_staticCell[i] = p_staticCell[i]/(densityCell[i]*R_gas)
-    
-        machNumberCell[i] = uVelCell[i] / (math.sqrt(kappa*R_gas*T_staticCell[i]))
+    densityCell = rho_next
+    uVelCell = rhoU_next/rho_next
+    p_staticCell = (rhoE_next - 0.5*rho_next*uVelCell*uVelCell)*(kappa-1)
+    T_staticCell = p_staticCell/(densityCell*R_gas)
 
-        dataCell[i][1] = densityCell[i]
-        dataCell[i][2] = machNumberCell[i]
-        dataCell[i][3] = p_staticCell[i]/100.0
-        dataCell[i][4] = T_staticCell[i]
+    if np.any(T_staticCell < 0):
+        raise ValueError(f"Negative cell temperature in iteration {k}")
 
-        postCell[0][i] = rho_next[i]
-        postCell[1][i] = rhoU_next[i]
-        postCell[2][i] = rhoE_next[i]
-        postCell[3][i] = areaCell[i]
-        postCell[4][i] = uVelCell[i]
-        postCell[5][i] = machNumberCell[i]
-        postCell[6][i] = p_staticCell[i]
-        postCell[7][i] = T_staticCell[i]
-        postCell[8][i] = massBalance[i]
+    machNumberCell = uVelCell/np.sqrt(kappa*R_gas*T_staticCell)
 
-    
+    dataCell[:,1] = densityCell
+    dataCell[:,2] = machNumberCell
+    dataCell[:,3] = p_staticCell/100.0
+    dataCell[:,4] = T_staticCell
+
+    postCell[0] = rho_next
+    postCell[1] = rhoU_next
+    postCell[2] = rhoE_next
+    postCell[3] = areaCell
+    postCell[4] = uVelCell
+    postCell[5] = machNumberCell
+    postCell[6] = p_staticCell
+    postCell[7] = T_staticCell
+    postCell[8] = massBalance
+
     if k % save_every == 0 or k == numbIterations-1:
         for j in range(rows * cols):
             lines[j].set_data(x, postCell[j])
