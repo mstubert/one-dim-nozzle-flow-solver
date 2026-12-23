@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 ###Predefined Settings
 
 ##number iterations
-numbIterations = 30000
+numbIterations = 300000
 
 ##boundary conditions
 p_total_in = 100000.0
@@ -19,14 +19,14 @@ p_static_out = 82500.0
 ##solver settings
 ft = 0.2
 alpha = 0.2
-t_delta = 0.00000625
+t_delta = 0.000000625
 
 ##material properties
 R_gas = 287.1
 kappa = 1.4
 
 ##geometry
-d = 0.01
+d = 0.001
 
 ######################################
 ###Initialisation
@@ -58,7 +58,7 @@ titles = ["rho", "rhoU", "rhoE", "Area", "U", "Ma", "p_stat", "T_stat", "rho_res
 
 # Konfiguration
 rows, cols = 3, 3
-save_every = 500
+save_every = 5000
 x = np.linspace(0, size_cell-1, size_cell)
 postCell = np.zeros((rows*cols,size_cell))
 
@@ -217,7 +217,7 @@ for k in range(numbIterations):
 
         fig.suptitle(f"Iteration {k}", fontsize=16)
         plt.pause(0.001)
-        fig.savefig(f"plot_iter_{k:05d}.png")
+        fig.savefig(f"plot_iter_{k:06d}.png")
 
         #RMS residual: density change of all cells in this iteration
         rmsResidual = np.sqrt(np.mean((rho_next - rho)**2))
