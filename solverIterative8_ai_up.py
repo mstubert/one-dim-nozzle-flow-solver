@@ -43,16 +43,6 @@ print(size_cell)
 print("size_numbv")
 print(size_numbv)
 
-areaCell = np.zeros(size_cell)
-areaSW = np.zeros(size_cell)
-densityCell = np.zeros(size_cell)
-machNumberCell = np.zeros(size_cell)
-p_staticCell = np.zeros(size_cell)
-p_staticSW = np.zeros(size_cell)
-T_staticCell = np.zeros(size_cell)
-uVelCell = np.zeros(size_cell)
-e_Cell = np.zeros(size_cell)
-E_Cell = np.zeros(size_cell)
 
 ##cell volumes (cell area times cell length) for the uniform time step update
 volCell = dataCell[:,0]*d
@@ -60,32 +50,7 @@ volCell = dataCell[:,0]*d
 ##create node field
 size_node = size_cell + 1
 
-areaNode = np.zeros(size_node)
-densityNode = np.zeros(size_node)
-machNumberNode = np.zeros(size_node)
-p_staticNode = np.zeros(size_node)
-T_staticNode = np.zeros(size_node)
-uVelNode = np.zeros(size_node)
-e_Node = np.zeros(size_node)
-E_Node = np.zeros(size_node)
-
 dataNode = np.zeros((size_node,size_numbv))
-
-##create flux calculation field
-massBalance = np.zeros(size_cell)
-momentumBalance = np.zeros(size_cell)
-energyBalance = np.zeros(size_cell)
-
-##create conservative flow variables
-rho = np.zeros(size_cell)
-rho_next = np.zeros(size_cell)
-rho_mid = np.zeros(size_cell)
-rhoU = np.zeros(size_cell)
-rhoU_next = np.zeros(size_cell)
-rhoU_mid = np.zeros(size_cell)
-rhoE = np.zeros(size_cell)
-rhoE_next = np.zeros(size_cell)
-rhoE_mid = np.zeros(size_cell)
 
 ##postprocessing
 
