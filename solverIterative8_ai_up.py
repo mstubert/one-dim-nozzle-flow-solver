@@ -219,7 +219,9 @@ for k in range(numbIterations):
         plt.pause(0.001)
         fig.savefig(f"plot_iter_{k:05d}.png")
 
-        print(f"End of Iteration {k}, max Mach {np.max(machNumberCell):.4f}")
+        #RMS residual: density change of all cells in this iteration
+        rmsResidual = np.sqrt(np.mean((rho_next - rho)**2))
+        print(f"End of Iteration {k}, max Mach {np.max(machNumberCell):.4f}, RMS residual rho {rmsResidual:.2e}")
     
 
 plt.ioff()
